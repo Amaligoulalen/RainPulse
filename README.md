@@ -1,0 +1,78 @@
+# RainPulse
+
+**Satellite-Based Precipitation Monitoring and Prediction over Morocco Using Distributed Big Data Analytics**
+
+Phase 1 provides a Windows-friendly Python workflow to discover NASA IMERG Final V07 granules, download original HDF5 files, and extract a geographic subset to Parquet. No Docker, Java, GPU or running service is needed. Distributed ingestion, analytics, forecasting and dashboards are planned work.
+
+## First run with Docker Desktop
+
+Start Docker Desktop in Linux container mode. With Git and Docker Compose v2 installed, open PowerShell and run the following. The first build downloads Python and dependencies. No NASA token or local Python installation is needed for tests or discovery.
+
+```powershell
+git clone https://github.com/Amaligoulalen/RainPulse.git
+cd RainPulse
+docker compose run --build --rm rainpulse
+docker compose run --rm rainpulse python -m src.extraction discover
+```
+
+Expect 10 tests and `OK`, then a JSON line containing a NASA HDF5 URL. The container exits after each command. Phase 1 is a command-line tool with no web page or dashboard. If Docker cannot connect to the engine, wait for Docker Desktop to finish starting and run `docker info`.
+
+For real data, follow the Earthdata account instructions below, copy `.env.example` to `.env` and save your token there. Compose reads it automatically. Then run
+
+```powershell
+docker compose run --rm rainpulse python -m src.extraction fetch
+Get-ChildItem data/samples -Recurse -Filter *.parquet
+```
+
+The data directory persists on the laptop. Configuration files are mounted read-only in the container. After pulling code changes, repeat the test command with `--build`. Avoid sharing expanded Compose configuration or container inspection output because they can include your token.
+
+## Alternative local Python setup from PowerShell
+
+From the repository root, create an isolated Python 3.11 environment. Calling its interpreter directly avoids script activation policy changes.
+
+```powershell
+py -3.11 -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install -r requirements.txt
+& $py -m unittest discover -s tests -v
+& $py -m src.extraction discover
+```
+
+The tests run offline. Discovery queries NASA CMR without credentials and prints JSON lines containing public granule URLs.
+
+### Download a first subset
+
+1. Create an [Earthdata Login](https://urs.earthdata.nasa.gov/). Authorize GES DISC access when prompted by opening a discovered URL while signed in. Generate a user token in your Earthdata profile.
+2. Run the following once, paste the token after `EARTHDATA_TOKEN=` in the editor and save. Existing environment variables take precedence. Never commit or share the token.
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
+& $py -m src.extraction fetch --config configs/dev.toml
+```
+
+The default is one global file starting at 00:00 UTC on 1 January 2024. The extractor retains only centres inside a small Casablanca-area rectangle. Expect 16 cells on a complete 0.1° grid. This is a smoke test, insufficient for daily totals or modelling.
+
+To repeat extraction from a local file without NASA access, keep its original name.
+
+```powershell
+$file = Get-ChildItem data/raw/*.HDF5 | Select-Object -First 1
+& $py -m src.extraction extract --file $file.FullName
+& $py -c "import pathlib,pyarrow.parquet as pq; p=next(pathlib.Path('data/samples').rglob('*.parquet')); print(p, pq.ParquetFile(p).read().slice(0,3).to_pylist())"
+```
+
+### Change the experiment
+
+Copy `configs/dev.toml` to `configs/local.toml` and pass `--config configs/local.toml`. Dates are inclusive UTC days. Set `max_granules = 0` for all matches, up to 48 files per day at native cadence. Check disk space and network costs before increasing the period. Review discovery output for gaps.
+
+- Coordinates are west, south, east, north. Spatial stride keeps every nth centre on each axis, beginning at the first included centre.
+- Temporal sampling selects interval starts at multiples of the configured minutes since the first midnight. A 60-minute step omits half the observations. It does **not** produce hourly totals.
+- Batch size bounds buffered output rows. Replay speed is reserved for Phase 2. Only the verified product family passes configuration validation.
+- Local extraction applies spatial settings to the specified file regardless of date or sampling schedule. Use a separate `--data` directory per experiment to avoid mixing runs. Reprocessing the same source and selection replaces that Parquet file.
+- On HTTP 401/403 or an HTML login response, renew the token and verify GES DISC access. On a corrupt cached file, move it aside and rerun fetch. Avoid concurrent writers to the same output.
+
+## Project guide
+
+[Architecture](docs/ARCHITECTURE.md) · [Compatibility](docs/COMPATIBILITY.md) · [NASA sources and methodology](docs/DATA_SOURCES.md) · [Schema](docs/DATA_DICTIONARY.md) · [Progress](docs/PROGRESS.md)
+
+The three student responsibilities are ingestion, lakehouse and quality (1), analytics and ML (2), and orchestration, visualization and governance (3). Review Phase 1 together before introducing Kafka or Delta Lake.

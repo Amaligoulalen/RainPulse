@@ -1,0 +1,10 @@
+services:
+  rainpulse:
+    build: .
+    mem_limit: 768m
+    cpus: 1.0
+    environment:
+      EARTHDATA_TOKEN: ${EARTHDATA_TOKEN:-}
+    volumes:
+      - ./data:/app/data
+      - ./configs:/app/configs:ro

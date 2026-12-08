@@ -1,0 +1,40 @@
+# Phase 1 progress · 8 December 2026
+
+## Implemented
+
+- Initialized an empty Git workspace on Windows 10 Pro with about 7.6 GiB usable RAM. Python 3.11 and 3.13 were available. Docker and Java were absent from PATH.
+- Added TOML validation, NASA CMR discovery, bearer-token acquisition, a local HDF5 cache, bounded spatial extraction, measurement checks, stable IDs and Parquet output.
+- Documented the Lambda design, proposed stack, source selection and staging schema. No Compose services or Phase 2 components were started.
+
+## Verification
+
+| Check | Outcome |
+|---|---|
+| Offline unittest suite | 10 passed on Python 3.13 with h5py 3.13.0, NumPy 2.4.0, PyArrow 23.0.1, Requests 2.32.5 and python-dotenv 1.0.0. Synthetic fixtures only. |
+| Public CMR discovery | Passed on Python 3.11 and 3.13. First match 2024-01-01 00:00 UTC, V07B. |
+| Public V07A HDF5 cutout | Read 10 × 10 Antarctic cells and wrote 100 Parquet rows in a temporary environment. Format test only. |
+| Credential guard | Fetch stopped with a missing-token message. No authenticated download or Moroccan observation dataset yet. |
+| Git exclusions | Checked .env and raw HDF5 paths. |
+
+The pinned Python 3.11 environment also passed all 10 tests. Added a single-container Docker Compose runner and GitHub Actions workflow for Phase 1. Docker is unavailable on the original Windows host. Check the Actions run for the current commit before relying on the container build.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m src.extraction discover
+```
+
+For a clean setup use the [README](../README.md). The local verification environment is ignored by Git.
+
+## Review gate
+
+1. Repeat Docker tests and discovery from a clean clone on the laptop.
+2. Configure a private Earthdata token, run fetch and inspect the actual V07B metadata and Casablanca subset. Compare the selected centres, fill handling and half-hour depths with the original HDF5. Validate completeness before extending the study period.
+3. Review the schema, provenance and sampling decisions with the team. Confirm available Docker resources later. Phase 2 awaits review.
+
+## Later milestones
+
+2. Kafka Connect replay, Kafka, PySpark batch and streaming, Delta Bronze.
+3. Great Expectations, mapped Silver data, quarantine, Gold reconciliation and analytical cube.
+4. Leakage-safe MLlib experiments, chronological baselines and MLflow.
+5. Airflow, PostgreSQL, Superset, Prometheus and Grafana.
+6. Governance, security, integration tests, resource measurements, demonstration, report, slides and contribution record.

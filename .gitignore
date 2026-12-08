@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env*
+!.env.example
+data/*
+!data/README.md
+*.HDF5
+*.parquet
+*.part
+*.log
+.pytest_cache/
+.idea/
+.vscode/
+configs/local.toml

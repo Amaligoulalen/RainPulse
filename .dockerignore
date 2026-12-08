@@ -1,0 +1,10 @@
+**
+!requirements.txt
+!src/
+!src/**/*.py
+!tests/
+!tests/*.py
+!configs/
+!configs/dev.toml
+**/__pycache__/
+**/*.pyc
