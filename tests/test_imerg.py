@@ -78,6 +78,28 @@ class ImergTests(unittest.TestCase):
             download(URL, "", self.root / "raw")
 
     @patch("src.extraction.download.requests.get")
+    def test_download_then_offline_cache(self, get):
+        response = get.return_value.__enter__.return_value
+        response.status_code = 200
+        response.iter_content.return_value = [self.path.read_bytes()]
+        raw = self.root / "raw"
+        cached = download(URL, "test-only", raw)
+        self.assertEqual(download(URL, "", raw), cached)
+        get.assert_called_once()
+        self.assertEqual(extract(cached, self.cfg, self.root)[1], 4)
+
+    def test_corrupt_cache_preserved(self):
+        self.path.write_bytes(b"\x89HDF\r\n\x1a\n")
+        with self.assertRaisesRegex(ValueError, "HDF5"):
+            download(URL, "", self.root)
+        self.assertEqual(self.path.stat().st_size, 8)
+
+    def test_public_sample_checksum(self):
+        from src.extraction.smoke import check_sample
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            check_sample(self.path.read_bytes())
+
+    @patch("src.extraction.download.requests.get")
     def test_temporal_sampling(self, get):
         urls = [URL.replace("S000000", "S003000"), URL]
         get.return_value.json.return_value = {"feed": {"entry": [

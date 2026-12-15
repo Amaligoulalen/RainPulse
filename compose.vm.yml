@@ -1,0 +1,10 @@
+# Use with docker-compose.yml on an SSH Docker context (Compose >= 2.24.4).
+services:
+  rainpulse:
+    image: rainpulse:dev
+    volumes: !override
+      - observations:/app/data
+volumes:
+  observations:
+    name: rainpulse-observations
+    external: true

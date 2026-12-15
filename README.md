@@ -4,6 +4,28 @@
 
 Phase 1 provides a Windows-friendly Python workflow to discover NASA IMERG Final V07 granules, download original HDF5 files, and extract a geographic subset to Parquet. No Docker, Java, GPU or running service is needed. Distributed ingestion, analytics, forecasting and dashboards are planned work.
 
+## Windows with an SSH Docker VM
+
+From the project root in PowerShell, run each command after the previous one succeeds.
+
+```powershell
+.\scripts\phase1.ps1 check
+.\scripts\phase1.ps1 test
+.\scripts\phase1.ps1 sample
+.\scripts\phase1.ps1 discover
+```
+
+The launcher starts the configured `local-linux` VM when `docker-start.cmd` is available. The check validates the engine and Compose configuration. Test builds the image and runs 13 offline tests. Sample checks 100 Antarctic cells against a known public V07A cutout. It reads `data/fixtures/public-v07a.HDF5` if present or downloads a checksum-verified copy. Discovery queries NASA for the configured dates. No credentials are needed for these steps.
+
+After creating your private `.env` as described below, use the following to acquire one granule and copy the VM data to a new local directory.
+
+```powershell
+.\scripts\phase1.ps1 fetch
+.\scripts\phase1.ps1 export
+```
+
+SSH engines cannot mount Windows paths directly. The launcher uses Compose 2.24.4 or newer with `compose.vm.yml` and the persistent `rainpulse-observations` volume. Export copies that volume to `data/export-YYYYMMDD-HHMMSS/`. The VM uses the configuration baked into the image. After editing `configs/dev.toml`, repeat the test build. If the registry times out, retry the test command when the connection recovers.
+
 ## First run with Docker Desktop
 
 Start Docker Desktop in Linux container mode. With Git and Docker Compose v2 installed, open PowerShell and run the following. The first build downloads Python and dependencies. No NASA token or local Python installation is needed for tests or discovery.
@@ -15,7 +37,7 @@ docker compose run --build --rm rainpulse
 docker compose run --rm rainpulse python -m src.extraction discover
 ```
 
-Expect 10 tests and `OK`, then a JSON line containing a NASA HDF5 URL. The container exits after each command. Phase 1 is a command-line tool with no web page or dashboard. If Docker cannot connect to the engine, wait for Docker Desktop to finish starting and run `docker info`.
+Expect 13 tests and `OK`, then a JSON line containing a NASA HDF5 URL. The container exits after each command. Phase 1 is a command-line tool with no web page or dashboard. If Docker cannot connect to the engine, wait for Docker Desktop to finish starting and run `docker info`.
 
 For real data, follow the Earthdata account instructions below, copy `.env.example` to `.env` and save your token there. Compose reads it automatically. Then run
 

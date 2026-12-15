@@ -5,6 +5,7 @@ from typing import Iterator
 from urllib.parse import urlsplit
 import re
 
+import h5py
 import requests
 
 from .config import Config
@@ -51,10 +52,22 @@ def discover(cfg: Config) -> Iterator[str]:
         day += timedelta(days=1)
 
 
+def verify_container(path: Path) -> None:
+    """Reject login pages, truncated HDF5 headers and unrelated files."""
+    try:
+        with h5py.File(path, "r") as source:
+            for key in ("time", "lon", "lat", "precipitation"):
+                if not isinstance(source.get(f"Grid/{key}"), h5py.Dataset):
+                    raise ValueError(f"Missing HDF5 field Grid/{key}")
+    except OSError as exc:
+        raise ValueError("Unreadable HDF5. Check cached file, Earthdata token and access.") from exc
+
+
 def download(url: str, token: str, root: Path) -> Path:
     """Cache complete HDF5 responses only. Never log credentials or redirect URLs."""
     path = root / filename(url)
     if path.exists():
+        verify_container(path)
         return path
     if not token.strip():
         raise ValueError("Set EARTHDATA_TOKEN in .env before downloading")
@@ -68,9 +81,7 @@ def download(url: str, token: str, root: Path) -> Path:
             with part.open("wb") as out:
                 for chunk in response.iter_content(1024 * 1024):
                     out.write(chunk)
-        with part.open("rb") as stream:
-            if stream.read(8) != b"\x89HDF\r\n\x1a\n":
-                raise ValueError("Expected HDF5. Check Earthdata token and GES DISC authorization")
+        verify_container(part)
         part.replace(path)
     finally:
         part.unlink(missing_ok=True)

@@ -12,3 +12,7 @@ jobs:
           persist-credentials: false
       - run: docker compose config --quiet
       - run: docker compose run --build --rm rainpulse
+      - run: docker volume create rainpulse-observations
+      - run: docker compose -f docker-compose.yml -f compose.vm.yml run --build --rm rainpulse
+      - name: Verify the public IMERG cutout and Parquet conversion
+        run: docker compose -f docker-compose.yml -f compose.vm.yml run --rm rainpulse python -m src.extraction.smoke

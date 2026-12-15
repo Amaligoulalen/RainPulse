@@ -1,4 +1,13 @@
-# Phase 1 progress · 8 December 2026
+# Phase 1 progress · 15 December 2026
+
+## Windows Docker VM review
+
+- Started the configured SSH VM. Engine 29.5.2 reported 972 MiB total memory. Another service is running. No VM settings were changed.
+- Verified the PowerShell check command, both Compose configurations, Docker volume writes and checksum-preserving transfer. The local image pull encountered a Docker registry TLS timeout. Full container validation is pending. The previous [CI run](https://github.com/Amaligoulalen/RainPulse/actions/runs/47990049167) covered the original 10 tests only.
+- All 13 tests passed on Windows Python 3.11. Added download and cache checks, malformed HDF5 detection and sample integrity validation. CMR discovery succeeded. The public V07A cutout had 30 missing and 70 dry cells. Verified both local and network sample checks.
+- Earthdata credentials remain unavailable. No Moroccan observations were downloaded. Check an authenticated V07B granule before starting Phase 2. Reassess VM capacity before running Kafka, Connect and Spark.
+
+## 8 December baseline
 
 ## Implemented
 
