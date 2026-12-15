@@ -1,0 +1,11 @@
+# Geographic screening rectangle. Includes ocean and neighbouring land.
+product = "GPM_3IMERGHH"
+version = "07"
+start_date = 2024-01-01
+end_date = 2024-01-31
+bbox = [-17.2, 20.7, -0.9, 36.1]
+spatial_stride = 1
+temporal_minutes = 30
+batch_size = 4096
+max_granules = 1 # Smoke test. Set to 0 for the full month.
+replay_speed = 86400

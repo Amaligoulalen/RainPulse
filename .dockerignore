@@ -6,5 +6,7 @@
 !tests/*.py
 !configs/
 !configs/dev.toml
+!configs/week.toml
+!configs/morocco.toml
 **/__pycache__/
 **/*.pyc

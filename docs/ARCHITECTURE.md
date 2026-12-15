@@ -1,6 +1,6 @@
 # Architecture and delivery boundaries
 
-Only the first subgraph is implemented. The remaining arrows describe the planned Lambda design.
+The implemented pilot covers extraction, replay, Kafka Connect, Kafka, PySpark batch, Structured Streaming and both Bronze Delta tables. The remaining components are planned. See [pilot execution](PILOT.md) for memory limits and verification.
 
 ```mermaid
 flowchart TD

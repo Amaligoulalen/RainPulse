@@ -2,7 +2,7 @@
 
 **Satellite-Based Precipitation Monitoring and Prediction over Morocco Using Distributed Big Data Analytics**
 
-Phase 1 provides a Windows-friendly Python workflow to discover NASA IMERG Final V07 granules, download original HDF5 files, and extract a geographic subset to Parquet. No Docker, Java, GPU or running service is needed. Distributed ingestion, analytics, forecasting and dashboards are planned work.
+Phase 1 provides a Windows-friendly Python workflow to discover NASA IMERG Final V07 granules, download original HDF5 files, and extract a geographic subset to Parquet. No Docker, Java, GPU or running service is needed. Phase 2 adds a [Docker pilot for Kafka Connect, Spark and Delta Lake](docs/PILOT.md).
 
 ## Windows with an SSH Docker VM
 
@@ -16,7 +16,7 @@ From the project root in PowerShell, run each command after the previous one suc
 .\scripts\phase1.ps1 coverage
 ```
 
-The launcher starts the configured `local-linux` VM when `docker-start.cmd` is available. The check validates the engine and Compose configuration. Test builds the image and runs 14 offline tests. Sample checks 100 Antarctic cells against a known public V07A cutout. It reads `data/fixtures/public-v07a.HDF5` if present or downloads a checksum-verified copy. Discovery queries NASA for the configured dates. Coverage checks all 48 UTC half-hour starts per configured day, ignoring sampling and download caps. It reports missing, duplicate and unexpected timestamps and the available product revisions. This checks catalogue entries only. No credentials are needed for these steps.
+The launcher starts the configured `local-linux` VM when `docker-start.cmd` is available. The check validates the engine and Compose configuration. Test builds the image and runs 16 offline tests. Sample checks 100 Antarctic cells against a known public V07A cutout. It reads `data/fixtures/public-v07a.HDF5` if present or downloads a checksum-verified copy. Discovery queries NASA for the configured dates. Coverage checks all 48 UTC half-hour starts per configured day, ignoring sampling and download caps. It reports missing, duplicate and unexpected timestamps and the available product revisions. This checks catalogue entries only. No credentials are needed for these steps.
 
 After creating your private `.env` as described below, use the following to acquire one granule and copy the VM data to a new local directory.
 
@@ -38,7 +38,7 @@ docker compose run --build --rm rainpulse
 docker compose run --rm rainpulse python -m src.extraction discover
 ```
 
-Expect 14 tests and `OK`, then a JSON line containing a NASA HDF5 URL. The container exits after each command. Phase 1 is a command-line tool with no web page or dashboard. If Docker cannot connect to the engine, wait for Docker Desktop to finish starting and run `docker info`.
+Expect 16 tests and `OK`, then a JSON line containing a NASA HDF5 URL. The container exits after each command. Phase 1 is a command-line tool with no web page or dashboard. If Docker cannot connect to the engine, wait for Docker Desktop to finish starting and run `docker info`.
 
 For real data, follow the Earthdata account instructions below, copy `.env.example` to `.env` and save your token there. Compose reads it automatically. Then run
 
@@ -90,7 +90,7 @@ Copy `configs/dev.toml` to `configs/local.toml` and pass `--config configs/local
 
 - Coordinates are west, south, east, north. Spatial stride keeps every nth centre on each axis, beginning at the first included centre.
 - Temporal sampling selects interval starts at multiples of the configured minutes since the first midnight. A 60-minute step omits half the observations. It does **not** produce hourly totals.
-- Batch size bounds buffered output rows. Replay speed is reserved for Phase 2. Only the verified product family passes configuration validation.
+- Batch size bounds buffered output rows. Replay speed controls the simulated stream. Only the verified product family passes configuration validation.
 - Local extraction applies spatial settings to the specified file regardless of date or sampling schedule. Use a separate `--data` directory per experiment to avoid mixing runs. Reprocessing the same source and selection replaces that Parquet file.
 - On HTTP 401/403 or an HTML login response, renew the token and verify GES DISC access. On a corrupt cached file, move it aside and rerun fetch. Avoid concurrent writers to the same output.
 
@@ -98,4 +98,4 @@ Copy `configs/dev.toml` to `configs/local.toml` and pass `--config configs/local
 
 [Architecture](docs/ARCHITECTURE.md) · [Compatibility](docs/COMPATIBILITY.md) · [NASA sources and methodology](docs/DATA_SOURCES.md) · [Schema](docs/DATA_DICTIONARY.md) · [Progress](docs/PROGRESS.md)
 
-The three student responsibilities are ingestion, lakehouse and quality (1), analytics and ML (2), and orchestration, visualization and governance (3). Review Phase 1 together before introducing Kafka or Delta Lake.
+RainPulse is an individual engineering project covering ingestion, quality, analytics, ML, orchestration, visualization and governance.

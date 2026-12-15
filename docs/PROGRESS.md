@@ -1,4 +1,11 @@
-# Phase 1 progress · 15 December 2026
+# RainPulse progress · 15 December 2026
+
+## Phase 2 pilot
+
+- Downloaded 336 NASA V07B granules for 1–7 January 2024 UTC (2,426,187,389 bytes). Each of the seven days had 48 complete intervals across 16 Casablanca-area cells. The resulting 5,376 observations all had valid rates.
+- Verified the [Docker pilot](PILOT.md) using a single Kafka broker, Kafka Connect, PySpark and Delta Lake. Day one published 768 records. Repeating that replay appended zero rows. Extending the history added 4,608 events. Structured Streaming resumed from its checkpoint. Spark compared each Bronze table against the input in both directions, including multiplicities. Both matched all 5,376 records.
+- All 16 offline tests passed on Windows and in Docker. The VM needed temporary 512 MiB swap during streaming. Removed it after the run. The persistent volumes retain the Kafka log, checkpoints and Delta tables. Continuous mode and multi-worker processing are untested.
+- Reused the archive for a wider rectangle. Verified 336 timestamps and 25,102 centres per timestamp, with 8,434,272 valid rates. These are unmasked Parquet rows, including ocean and neighbouring land. Administrative mapping and nationwide statistics remain pending.
 
 ## Windows Docker VM review
 
@@ -7,7 +14,7 @@
 - The coverage command checked all 48 half-hour starts on 2024-01-01 UTC in NASA CMR. All 48 were listed as V07B with no gaps or duplicate starts. This establishes catalogue availability only. Cell-level coverage requires authenticated extraction.
 - [GitHub Actions verification](https://github.com/Amaligoulalen/RainPulse/actions/runs/49452816462) passed both Compose configurations on Linux, including 13 tests in each configuration and the public IMERG-to-Parquet sample check. The SSH connection and Windows launcher were checked separately on the laptop.
 - All 13 tests passed on Windows Python 3.11. Added download and cache checks, malformed HDF5 detection and sample integrity validation. CMR discovery succeeded. The public V07A cutout had 30 missing and 70 dry cells. Verified both local and network sample checks.
-- Earthdata credentials remain unavailable. No Moroccan observations were downloaded. Check an authenticated V07B granule before starting Phase 2. Reassess VM capacity before running Kafka, Connect and Spark.
+- Authenticated Docker acquisition and Windows export succeeded for IMERG V07B on 1 January 2024, 00:00–00:30 UTC. All 16 Casablanca-area centres and rates matched the HDF5 grid. All 16 unique observations were valid with zero interval depth. Added tzdata for Windows Parquet timestamp decoding. Reassess VM capacity before running Kafka, Connect and Spark.
 
 ## 8 December baseline
 
@@ -36,15 +43,8 @@ The pinned Python 3.11 environment also passed all 10 tests. Added a single-cont
 
 For a clean setup use the [README](../README.md). The local verification environment is ignored by Git.
 
-## Review gate
-
-1. Local Docker checks completed on the development checkout.
-2. Configure a private Earthdata token, run fetch and inspect the actual V07B metadata and Casablanca subset. Compare the selected centres, fill handling and half-hour depths with the original HDF5. Validate completeness before extending the study period.
-3. Review the schema, provenance and sampling decisions with the team. Confirm available Docker resources later. Phase 2 awaits review.
-
 ## Later milestones
 
-2. Kafka Connect replay, Kafka, PySpark batch and streaming, Delta Bronze.
 3. Great Expectations, mapped Silver data, quarantine, Gold reconciliation and analytical cube.
 4. Leakage-safe MLlib experiments, chronological baselines and MLflow.
 5. Airflow, PostgreSQL, Superset, Prometheus and Grafana.

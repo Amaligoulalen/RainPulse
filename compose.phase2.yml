@@ -1,0 +1,54 @@
+name: rainpulse-pilot
+services:
+  init:
+    image: alpine:3.22
+    profiles: [events]
+    volumes: [brokerdata:/broker, lake:/lake]
+    command: ["sh","-ec","mkdir -p /lake/input && chown 1000:1000 /broker /lake && touch /lake/replay.jsonl && chown 1000:1000 /lake/replay.jsonl"]
+  broker:
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    image: apache/kafka:3.9.1
+    profiles: [events]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://broker:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@broker:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+      KAFKA_LOG_CLEANER_DEDUPE_BUFFER_SIZE: 8388608
+      KAFKA_LOG_SEGMENT_BYTES: 16777216
+      KAFKA_HEAP_OPTS: -Xms48m -Xmx112m -XX:ActiveProcessorCount=1
+      KAFKA_JVM_PERFORMANCE_OPTS: -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+    volumes: [brokerdata:/tmp/kraft-combined-logs]
+    mem_limit: 256m
+  connect:
+    profiles: [events]
+    build:
+      context: infrastructure/phase2
+      target: connector
+    depends_on: [broker]
+    environment:
+      KAFKA_HEAP_OPTS: -Xms32m -Xmx96m -XX:ActiveProcessorCount=1
+      KAFKA_JVM_PERFORMANCE_OPTS: -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+    volumes: [lake:/lake]
+    mem_limit: 224m
+  spark:
+    profiles: [compute]
+    build:
+      context: infrastructure/phase2
+      target: processor
+    volumes: [lake:/lake]
+    mem_limit: 600m
+    command: [batch]
+volumes:
+  lake:
+    name: rainpulse-pilot-lake
+  brokerdata:
