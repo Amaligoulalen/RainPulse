@@ -3,7 +3,8 @@
 ## Windows Docker VM review
 
 - Started the configured SSH VM. Engine 29.5.2 reported 972 MiB total memory. Another service is running. No VM settings were changed.
-- Verified the PowerShell check command, both Compose configurations, Docker volume writes and checksum-preserving transfer. The local image pull encountered a Docker registry TLS timeout. Full container validation is pending. The previous [CI run](https://github.com/Amaligoulalen/RainPulse/actions/runs/47990049167) covered the original 10 tests only.
+- Verified the PowerShell check command, Docker volume writes and checksum-preserving transfer. The local VM image download encountered a registry TLS timeout and was still running at the last check.
+- [GitHub Actions verification](https://github.com/Amaligoulalen/RainPulse/actions/runs/49452816462) passed both Compose configurations on Linux, including 13 tests in each configuration and the public IMERG-to-Parquet sample check. The SSH connection and Windows launcher were checked separately on the laptop.
 - All 13 tests passed on Windows Python 3.11. Added download and cache checks, malformed HDF5 detection and sample integrity validation. CMR discovery succeeded. The public V07A cutout had 30 missing and 70 dry cells. Verified both local and network sample checks.
 - Earthdata credentials remain unavailable. No Moroccan observations were downloaded. Check an authenticated V07B granule before starting Phase 2. Reassess VM capacity before running Kafka, Connect and Spark.
 
