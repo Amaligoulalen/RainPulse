@@ -8,13 +8,13 @@ from dotenv import load_dotenv
 import requests
 
 from .config import Config
-from .download import discover, download
+from .download import coverage, discover, download
 
 
 def main() -> None:
     """Run public discovery, authenticated acquisition or offline extraction."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["discover", "fetch", "extract"])
+    parser.add_argument("action", choices=["discover", "coverage", "fetch", "extract"])
     parser.add_argument("--config", type=Path, default=Path("configs/dev.toml"))
     parser.add_argument("--file", type=Path)
     parser.add_argument("--data", type=Path, default=Path("data"))
@@ -23,6 +23,10 @@ def main() -> None:
         parser.error("--file is required only for extract")
     cfg = Config.load(args.config)
     load_dotenv(".env")
+    if args.action == "coverage":
+        for report in coverage(cfg):
+            print(json.dumps(report))
+        return
 
     def process(path: Path) -> None:
         from .extract import extract

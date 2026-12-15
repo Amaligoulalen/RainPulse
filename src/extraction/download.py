@@ -1,4 +1,6 @@
 """Discover public NASA metadata and stream authenticated granules to disk."""
+from collections import Counter
+from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Iterator
@@ -49,6 +51,27 @@ def discover(cfg: Config) -> Iterator[str]:
             count += 1
             if count == cfg.max_granules:
                 return
+        day += timedelta(days=1)
+
+
+def coverage(cfg: Config) -> Iterator[dict]:
+    """Audit all native UTC starts per day independently of download limits."""
+    day = cfg.start_date
+    while day <= cfg.end_date:
+        full_day = replace(cfg, start_date=day, end_date=day, temporal_minutes=30,
+                           max_granules=0)
+        starts = Counter()
+        revisions = set()
+        for url in discover(full_day):
+            match = NAME.fullmatch(filename(url))
+            starts[match[1][-6:]] += 1
+            revisions.add(match[2])
+        expected = {f"{hour:02d}{minute:02d}00" for hour in range(24) for minute in (0, 30)}
+        yield dict(event="catalogue_coverage", date=str(day), expected=48,
+                   available=len(expected.intersection(starts)), revisions=sorted(revisions),
+                   missing=sorted(expected.difference(starts)),
+                   unexpected=sorted(starts.keys() - expected),
+                   duplicates=sorted(key for key, n in starts.items() if n > 1))
         day += timedelta(days=1)
 
 

@@ -3,7 +3,8 @@
 ## Windows Docker VM review
 
 - Started the configured SSH VM. Engine 29.5.2 reported 972 MiB total memory. Another service is running. No VM settings were changed.
-- Verified the PowerShell check command, Docker volume writes and checksum-preserving transfer. The local VM image download encountered a registry TLS timeout and was still running at the last check.
+- After network recovery the local VM built rainpulse:dev successfully. All 14 tests passed on Windows and in the container. The PowerShell sample, discover, coverage and export commands succeeded. The exported public cutout matched the expected SHA-256.
+- The coverage command checked all 48 half-hour starts on 2024-01-01 UTC in NASA CMR. All 48 were listed as V07B with no gaps or duplicate starts. This establishes catalogue availability only. Cell-level coverage requires authenticated extraction.
 - [GitHub Actions verification](https://github.com/Amaligoulalen/RainPulse/actions/runs/49452816462) passed both Compose configurations on Linux, including 13 tests in each configuration and the public IMERG-to-Parquet sample check. The SSH connection and Windows launcher were checked separately on the laptop.
 - All 13 tests passed on Windows Python 3.11. Added download and cache checks, malformed HDF5 detection and sample integrity validation. CMR discovery succeeded. The public V07A cutout had 30 missing and 70 dry cells. Verified both local and network sample checks.
 - Earthdata credentials remain unavailable. No Moroccan observations were downloaded. Check an authenticated V07B granule before starting Phase 2. Reassess VM capacity before running Kafka, Connect and Spark.
@@ -37,7 +38,7 @@ For a clean setup use the [README](../README.md). The local verification environ
 
 ## Review gate
 
-1. Repeat Docker tests and discovery from a clean clone on the laptop.
+1. Local Docker checks completed on the development checkout.
 2. Configure a private Earthdata token, run fetch and inspect the actual V07B metadata and Casablanca subset. Compare the selected centres, fill handling and half-hour depths with the original HDF5. Validate completeness before extending the study period.
 3. Review the schema, provenance and sampling decisions with the team. Confirm available Docker resources later. Phase 2 awaits review.
 

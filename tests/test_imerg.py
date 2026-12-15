@@ -10,7 +10,7 @@ import numpy as np
 import pyarrow.parquet as pq
 
 from src.extraction.config import Config
-from src.extraction.download import discover, download, filename, HOST
+from src.extraction.download import coverage, discover, download, filename, HOST
 from src.extraction.extract import accumulation, extract, SCHEMA
 
 FILE = "3B-HHR.MS.MRG.3IMERG.20240101-S000000-E002959.0000.V07B.HDF5"
@@ -98,6 +98,17 @@ class ImergTests(unittest.TestCase):
         from src.extraction.smoke import check_sample
         with self.assertRaisesRegex(ValueError, "checksum"):
             check_sample(self.path.read_bytes())
+
+    @patch("src.extraction.download.requests.get")
+    def test_catalogue_coverage_counts_distinct_slots(self, get):
+        urls = [URL, URL.replace("V07B", "V07A"), URL.replace("S000000", "S003000")]
+        get.return_value.json.return_value = {"feed": {"entry": [
+            {"links": [{"href": url}]} for url in urls]}}
+        report = next(coverage(self.cfg))
+        self.assertEqual(report["available"], 2)
+        self.assertEqual(report["duplicates"], ["000000"])
+        self.assertEqual(len(report["missing"]), 46)
+        self.assertEqual(report["revisions"], ["V07A", "V07B"])
 
     @patch("src.extraction.download.requests.get")
     def test_temporal_sampling(self, get):

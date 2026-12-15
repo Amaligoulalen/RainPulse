@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('check', 'test', 'discover', 'fetch', 'sample', 'export')]
+    [ValidateSet('check', 'test', 'discover', 'coverage', 'fetch', 'sample', 'export')]
     [string]$Action = 'test',
     [switch]$Build
 )
@@ -41,6 +41,7 @@ try {
     $command = @(switch ($Action) {
         'sample' { 'python', '-m', 'src.extraction.smoke' }
         'discover' { 'python', '-m', 'src.extraction', 'discover' }
+        'coverage' { 'python', '-m', 'src.extraction', 'coverage' }
         'fetch' { 'python', '-m', 'src.extraction', 'fetch' }
     })
     Invoke-RainPulseDocker @compose run --rm --pull never rainpulse @command

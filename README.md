@@ -13,9 +13,10 @@ From the project root in PowerShell, run each command after the previous one suc
 .\scripts\phase1.ps1 test
 .\scripts\phase1.ps1 sample
 .\scripts\phase1.ps1 discover
+.\scripts\phase1.ps1 coverage
 ```
 
-The launcher starts the configured `local-linux` VM when `docker-start.cmd` is available. The check validates the engine and Compose configuration. Test builds the image and runs 13 offline tests. Sample checks 100 Antarctic cells against a known public V07A cutout. It reads `data/fixtures/public-v07a.HDF5` if present or downloads a checksum-verified copy. Discovery queries NASA for the configured dates. No credentials are needed for these steps.
+The launcher starts the configured `local-linux` VM when `docker-start.cmd` is available. The check validates the engine and Compose configuration. Test builds the image and runs 14 offline tests. Sample checks 100 Antarctic cells against a known public V07A cutout. It reads `data/fixtures/public-v07a.HDF5` if present or downloads a checksum-verified copy. Discovery queries NASA for the configured dates. Coverage checks all 48 UTC half-hour starts per configured day, ignoring sampling and download caps. It reports missing, duplicate and unexpected timestamps and the available product revisions. This checks catalogue entries only. No credentials are needed for these steps.
 
 After creating your private `.env` as described below, use the following to acquire one granule and copy the VM data to a new local directory.
 
@@ -37,7 +38,7 @@ docker compose run --build --rm rainpulse
 docker compose run --rm rainpulse python -m src.extraction discover
 ```
 
-Expect 13 tests and `OK`, then a JSON line containing a NASA HDF5 URL. The container exits after each command. Phase 1 is a command-line tool with no web page or dashboard. If Docker cannot connect to the engine, wait for Docker Desktop to finish starting and run `docker info`.
+Expect 14 tests and `OK`, then a JSON line containing a NASA HDF5 URL. The container exits after each command. Phase 1 is a command-line tool with no web page or dashboard. If Docker cannot connect to the engine, wait for Docker Desktop to finish starting and run `docker info`.
 
 For real data, follow the Earthdata account instructions below, copy `.env.example` to `.env` and save your token there. Compose reads it automatically. Then run
 
