@@ -1,5 +1,9 @@
 # RainPulse progress · 18 December 2026
 
+## Phase 4 pilot
+
+[Experiment and results](PHASE4.md). Two Docker runs on 900 daily observations produced identical results. All 630 feature rows passed an independent historical check. Five candidates were logged in MLflow. All missed the heavy event. Wider geographical and seasonal validation remains open.
+
 ## Phase 3 pilot
 
 - [Reproduction steps](ANALYTICS.md). The Windows Great Expectations 1.9.3 run passed 23 checks on 6,048 eligible rows from 10,752 Bronze records. Seven unmatched coastal grid centres accounted for 4,704 quarantined records across both paths. The retained nine centres belonged to Casablanca-Settat.
@@ -50,7 +54,6 @@ For a clean setup use the [README](../README.md). The local verification environ
 
 ## Later milestones
 
-3. Great Expectations, mapped Silver data, quarantine, Gold reconciliation and analytical cube.
-4. Leakage-safe MLlib experiments, chronological baselines and MLflow.
+3–4. Extend the quality, analytics and prediction pilots to a longer history across regions.
 5. Airflow, PostgreSQL, Superset, Prometheus and Grafana.
 6. Governance, security, integration tests, resource measurements, demonstration, report, slides and contribution record.

@@ -6,6 +6,8 @@ Phase 1 provides a Windows-friendly Python workflow to discover NASA IMERG Final
 
 ## Windows with an SSH Docker VM
 
+Continue with the [Phase 3 quality and analytics guide](docs/ANALYTICS.md) and [Phase 4 Spark MLlib experiment and results](docs/PHASE4.md) after completing the Docker pilot.
+
 From the project root in PowerShell, run each command after the previous one succeeds.
 
 ```powershell
