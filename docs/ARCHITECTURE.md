@@ -1,6 +1,6 @@
 # Architecture and delivery boundaries
 
-The implemented pilot covers extraction, replay, Kafka Connect, Kafka, PySpark batch, Structured Streaming and both Bronze Delta tables. The remaining components are planned. See [pilot execution](PILOT.md) for memory limits and verification.
+The implemented pilot covers extraction, replay, Kafka Connect, Kafka, PySpark batch, Structured Streaming and both Bronze Delta tables. The [Phase 3 pilot](ANALYTICS.md) also covers Great Expectations, geographic assignment, quarantine, Silver, Gold reconciliation and Spark SQL aggregates. ML, orchestration and dashboards are planned. See [pilot execution](PILOT.md) for memory limits and verification.
 
 ```mermaid
 flowchart TD

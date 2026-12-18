@@ -1,5 +1,10 @@
-# RainPulse progress · 15 December 2026
+# RainPulse progress · 18 December 2026
 
+## Phase 3 pilot
+
+- [Reproduction steps](ANALYTICS.md). The Windows Great Expectations 1.9.3 run passed 23 checks on 6,048 eligible rows from 10,752 Bronze records. Seven unmatched coastal grid centres accounted for 4,704 quarantined records across both paths. The retained nine centres belonged to Casablanca-Settat.
+- Delta MERGE inserted 3,024 observations and zero on retry. The second complete execution inserted zero on both attempts. Spark SQL produced 1,512 hourly totals, 63 daily totals and 48 cube rows. All nine January totals were null because only seven days were present. Independent weighted calculations matched all seven daily means. Synthetic completeness tests passed.
+- The wider grid lookup found 6,344 uniquely matched centres across 12 regions out of 25,102. Processing the entire wider archive through Silver and Gold, historical anomalies and predictive analytics remain pending. Quality runs on Windows because Docker dependency retrieval stalled. Temporary VM swap was removed after verification.
 ## Phase 2 pilot
 
 - Downloaded 336 NASA V07B granules for 1–7 January 2024 UTC (2,426,187,389 bytes). Each of the seven days had 48 complete intervals across 16 Casablanca-area cells. The resulting 5,376 observations all had valid rates.

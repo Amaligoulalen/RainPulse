@@ -1,0 +1,6 @@
+great-expectations==1.9.3
+deltalake==0.25.5
+shapely==2.1.2
+pyarrow==23.0.1
+pandas==2.3.3
+numpy==2.4.0
