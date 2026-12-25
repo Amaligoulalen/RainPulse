@@ -1,4 +1,10 @@
-# RainPulse progress · 18 December 2026
+# RainPulse progress · 22 December 2026
+
+## Phase 5 local pilot
+
+[Setup and operating guide](PHASE5.md). All five service images were loaded in the local Docker VM. Airflow completed all seven tasks on the first attempt in manual run `pilot_6a849e7192cc441fa127aa6346b74be8`. The input was the cached NASA selection. The standalone preview and both PostgreSQL installations use 900 daily rows, 252 held-out predictions and ten score rows. Repeated publication, read-only access and transaction rollback were verified.
+
+Continuous Spark resumed at Kafka offset 5,376 with zero lag. Prometheus scraped the quality counts and loaded three rules. Grafana returned the 13-panel dashboard and a healthy data source. Superset saved three filters and executed nine chart queries. The checks used the service APIs inside Docker. Windows browser access to the VM dashboards requires loopback forwarding. Live service results are tracked in data/phase5/service-checks.json.
 
 ## Phase 4 pilot
 
@@ -55,5 +61,5 @@ For a clean setup use the [README](../README.md). The local verification environ
 ## Later milestones
 
 3–4. Extend the quality, analytics and prediction pilots to a longer history across regions.
-5. Airflow, PostgreSQL, Superset, Prometheus and Grafana.
+5. Check the live dashboards visually in a browser and assess concurrent operation on a larger engine.
 6. Governance, security, integration tests, resource measurements, demonstration, report, slides and contribution record.

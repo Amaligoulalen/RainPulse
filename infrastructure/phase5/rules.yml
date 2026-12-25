@@ -1,0 +1,13 @@
+groups:
+  - name: technical
+    rules:
+      - alert: RainPulseCollectorStale
+        expr: up{job="rainpulse"} == 0 or time() - rainpulse_sample_timestamp_seconds > 180
+        for: 1m
+        labels: {category: infrastructure}
+      - alert: RainPulsePipelineFailed
+        expr: rainpulse_pipeline_failed > 0
+        labels: {category: infrastructure}
+      - alert: RainPulseQualityFailure
+        expr: rainpulse_quality_failed > 0
+        labels: {category: quality}

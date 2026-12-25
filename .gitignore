@@ -11,5 +11,6 @@ data/*
 *.log
 .pytest_cache/
 .idea/
-.vscode/
+.vscode/*
+!.vscode/tasks.json
 configs/local.toml

@@ -44,7 +44,18 @@ def consume(spark, schema, continuous):
         writer = writer.trigger(processingTime="30 seconds")
     else:
         writer = writer.trigger(availableNow=True)
-    writer.start(ROOT + "bronze/streaming").awaitTermination()
+    query = writer.start(ROOT + "bronze/streaming")
+    if not continuous:
+        query.awaitTermination()
+        return
+    from pathlib import Path
+    while not query.awaitTermination(10):
+        Path("/tmp/heartbeat").touch()
+        progress = query.lastProgress
+        if progress and "triggerExecution" in progress.get("durationMs", {}):
+            temp = Path("/tmp/progress.tmp")
+            temp.write_text(json.dumps(progress))
+            temp.replace("/tmp/progress.json")
 
 
 def main():

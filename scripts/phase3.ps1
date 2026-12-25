@@ -37,5 +37,22 @@ try {
         Invoke-DeltaDocker cp infrastructure/phase3/cube.py "${spark}:/opt/rainpulse/cube.py"
         Invoke-DeltaDocker start -a $spark
         if ((Invoke-DeltaDocker wait $spark) -ne '0') { throw 'Cube generation failed' }
+        if (!$SelfTest) {
+            # Publish a complete snapshot, never merge independent Delta histories.
+            $version = [guid]::NewGuid()
+            $fresh = New-Item -ItemType Directory "$root/cube-$version"
+            Invoke-DeltaDocker cp "${spark}:/lake/gold/." $fresh.FullName
+            if (!(Test-Path "$fresh/precipitation_daily/_delta_log")) {
+                throw 'Daily Delta export is missing'
+            }
+            $target = Join-Path $root.FullName 'cube-output'
+            $backup = Join-Path $root.FullName "previous-cube-$version"
+            if (Test-Path $target) { Rename-Item -LiteralPath $target -NewName "previous-cube-$version" }
+            try { Rename-Item -LiteralPath $fresh.FullName -NewName 'cube-output' }
+            catch {
+                if (Test-Path $backup) { Rename-Item -LiteralPath $backup -NewName 'cube-output' }
+                throw
+            }
+        }
     } finally { Invoke-DeltaDocker rm $spark | Out-Null }
 } finally { Pop-Location }

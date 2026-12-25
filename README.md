@@ -2,6 +2,122 @@
 
 **Satellite-Based Precipitation Monitoring and Prediction over Morocco Using Distributed Big Data Analytics**
 
+## Démonstration de RainPulse
+
+Ce pilote individuel d’Amal Igoulalen utilise un historique NASA IMERG Final sur Casablanca-Settat. Le lot lit des archives. Kafka Connect rejoue des observations vers Kafka. Spark traite les deux voies, puis Delta Lake et Great Expectations permettent de conserver, contrôler et réconcilier les données. Spark SQL et MLlib produisent le cube et les prédictions. Airflow ordonne le workflow et MLflow trace les expériences. PostgreSQL et Superset restituent les résultats, tandis que Prometheus et Grafana suivent les services.
+
+[Guide oral en français](docs/RainPulse%20-%20Guide%20de%20soutenance%20-%20Amal%20Igoulalen.docx) · [Diaporama PowerPoint](docs/RainPulse%20-%20Soutenance%20-%20Amal%20Igoulalen.pptx) · [Rapport technique](RainPulse%20-%20Rapport%20technique%20-%20Amal%20Igoulalen.pdf)
+
+### Superset
+
+![Capture Superset avec les moyennes quotidiennes, les cellules, les cumuls et la région](docs/screenshots/superset.jpg)
+
+Les pics de la courbe situent les journées humides. Les centres de grille localisent ces mesures. Les cumuls sont affichés seulement lorsque la période est complète.
+
+![Capture Superset avec anomalies, jours secs et observations face aux prédictions](docs/screenshots/superset-analyse.jpg)
+
+Les écarts saisonniers et les séquences sèches complètent la lecture des pluies moyennes.
+
+![Capture Superset avec fortes pluies, prévisions et erreurs des modèles](docs/screenshots/superset-modeles.jpg)
+
+Le tableau des fortes pluies localise les jours-cellules au-dessus du seuil. Les deux courbes et les scores montrent les limites de la prédiction.
+
+| Panneau | Lecture et intérêt |
+| --- | --- |
+| Pluie moyenne par jour | Moyenne du cumul journalier en mm sur les cellules sélectionnées. Un pic situe une journée humide et aide à choisir une date à examiner. |
+| Pluie moyenne par centre de grille | Une ligne par latitude et longitude. La moyenne sur les jours sélectionnés permet de comparer les lieux. |
+| Cumuls mensuels et annuels | Moyenne des cumuls de période par cellule et nombre de jours observés. Une valeur vide signale une couverture incomplète, comme en avril. |
+| Comparaison régionale | Moyenne journalière par région en mm. Un seul territoire apparaît dans le pilote, Casablanca-Settat. |
+| Écart à la moyenne saisonnière | Écart en mm par rapport à une référence de l’historique antérieur. Positif signifie plus humide. Cette référence courte sert à situer un épisode. |
+| Séquence sèche maximale | Maximum quotidien du compteur de jours secs parmi les cellules. La hausse signale la persistance d’une séquence. Le seuil analytique est de 1 mm. |
+| Fortes pluies | Une ligne par cellule et par date à partir de 20 mm. Les 18 lignes recensées permettent de localiser les épisodes. Plusieurs lignes peuvent partager une date. |
+| Observations et prédictions | Deux moyennes journalières en mm. Montrer les pics observés et les écarts du modèle. Les prévisions apparaissent aux dates où le modèle a été évalué. |
+| Erreurs de validation et de test | Comparer les candidats sur des périodes distinctes. La validation sert au choix. Le test mesure la performance sur des dates réservées. |
+
+### Grafana
+
+![Capture Grafana avec les volumes Bronze, Silver, quarantaine et les états d’exécution](docs/screenshots/grafana.jpg)
+
+Les volumes décrivent le pipeline. Les indicateurs d’échec indiquent son dernier état.
+
+![Capture Grafana avec le débit Kafka et le retard de lecture](docs/screenshots/grafana-flux.jpg)
+
+Le débit mesure l’activité du flux. Le retard mesure le travail restant pour le consommateur.
+
+![Capture Grafana avec la durée des micro-lots, le CPU, la mémoire et la fraîcheur](docs/screenshots/grafana-ressources.jpg)
+
+L’âge de la collecte aide à vérifier que les mesures sont récentes. L’âge de l’archive indique la date du dernier jour de données historiques.
+
+| Panneau | Lecture et intérêt |
+| --- | --- |
+| Bronze | 10 752 lignes physiques, 5 376 par voie. Suivre le volume ingéré. |
+| Silver | 6 048 lignes admises après contrôle. Suivre le volume utilisable. |
+| Quarantaine | 4 704 lignes mises à part pour rattachement géographique non résolu. Identifier la perte de couverture. |
+| Échec qualité | 0 si l’étape qualité réussit, 1 si elle échoue. Distinguer un contrôle bloquant de la quarantaine normale. |
+| Échec du dernier run | 0 si le dernier run a réussi, 1 en cas d’échec. Vérifier l’état global. |
+| Temps Spark | Secondes écoulées par étape. Repérer la partie la plus coûteuse. |
+| Entrée Kafka | Lignes reçues par seconde côté Spark. Observer l’activité du flux. Zéro est attendu quand le flux est à jour et au repos. |
+| Retard du consommateur | Écart entre la dernière position Kafka et la position lue. Un retard croissant indique des messages en attente. |
+| Latence du micro-lot | Durée du déclenchement Spark en millisecondes. Quantifier la réactivité, même pendant la vérification d’un flux vide. |
+| Âge de l’archive | Jours écoulés depuis la fin des données sources. Contextualiser le caractère historique de l’analyse. |
+| CPU | Pourcentage d’utilisation par conteneur. Identifier les services qui sollicitent le processeur. |
+| Mémoire | Mémoire utilisée par conteneur, en Mio. Repérer les services qui pèsent sur le budget RAM. |
+| Âge de la collecte | Secondes depuis la dernière mesure publiée. Une baisse confirme l’arrivée d’une nouvelle mesure. Une hausse prolongée suggère une collecte interrompue. |
+
+### Évaluation des prédictions
+
+| Panneau | Lecture et intérêt |
+| --- | --- |
+| MAE | Moyenne de |prévision − observation| en mm. Donne la taille typique de l’erreur dans l’unité métier. |
+| RMSE | Racine de la moyenne des erreurs au carré. Donne plus de poids aux grosses erreurs et complète la MAE. |
+| Biais | Moyenne de prévision − observation. Une valeur négative signale une sous-estimation moyenne. |
+| R² | 1 − somme des erreurs au carré divisée par la somme des écarts à la moyenne observée au carré. Une valeur négative indique un résultat inférieur à cette référence. |
+| MAE humide et forte | MAE calculée sur les observations ≥ 1 mm et ≥ 20 mm. Évite que les nombreux jours secs masquent les difficultés les jours pluvieux. |
+| Cas détectés | Nombre de cas observés au seuil pour lesquels la prévision franchit aussi le seuil. Rend visibles les épisodes ratés. |
+
+Sur le test, le GBT retenu en validation donne une MAE de 3,560 mm et une RMSE de 7,357 mm. Les neuf cas de forte pluie du test échappent aux cinq candidats étudiés.
+
+## Run the Casablanca pilot from VS Code
+
+On the configured Windows laptop, open the **RainPulse** folder in VS Code.
+Choose **Terminal > Run Task > RainPulse: run**. Alternatively, open a PowerShell
+terminal in the project folder and run the same command directly.
+
+```powershell
+.\rainpulse.ps1 run
+```
+
+Keep the terminal open until the checks finish. The launcher starts the configured
+Docker VM, restores its existing pilot swap files and stops RainPulse services
+while the batch pipeline uses the Spark checkpoint. It checks the cached NASA
+selection, processes Kafka and batch inputs, builds the Delta tables, trains and
+evaluates the models and publishes to PostgreSQL. The HTML report opens first.
+Superset and Grafana open after their checks finish. Startup can take several
+minutes on the 1 GB VM. The default run executes stages sequentially on the host
+with Spark in Docker. Use the Airflow task to schedule those stages through the DAG.
+
+| Command | When to use it |
+| --- | --- |
+| `.\rainpulse.ps1 report` | Open the saved HTML report even when Docker is off. |
+| `.\rainpulse.ps1 start` | Start the two dashboards and streaming from the latest completed results without retraining. |
+| `.\rainpulse.ps1 dashboard` | Reopen the report and both dashboards while services are running. |
+| `.\rainpulse.ps1 status` | Inspect the latest run and the two Compose projects. |
+| `.\rainpulse.ps1 verify` | Check the report, SQL data, monitoring and all 13 Grafana queries after startup. |
+| `.\rainpulse.ps1 run -Airflow` | Run the seven-task Airflow workflow and restore dashboards. Allow extra time and memory. |
+| `.\rainpulse.ps1 stop` | Stop the pilot services and its Windows database. Keep the Docker VM, other projects and saved data intact. |
+
+Use `-NoOpen` to print links without launching a browser. If a dashboard asks
+for login, use `admin` and the local `RP_ADMIN` value in `data/phase5/.env`.
+Keep that file private. The pilot uses historical Casablanca data. Zero Kafka
+input and lag are expected once all queued records have been read.
+
+This launcher uses the existing virtual environments, Docker images, archives,
+PostgreSQL installation and private configuration on this laptop. For setup
+details see [Phase 5](docs/PHASE5.md). A fresh clone needs those prerequisites.
+For a failed stage, look in `data/phase5/<run ID>/` using the ID from
+`data/phase5/state.json`. After correcting an error, retry `run`, or use
+`start` if only dashboard startup failed.
+
 Phase 1 provides a Windows-friendly Python workflow to discover NASA IMERG Final V07 granules, download original HDF5 files, and extract a geographic subset to Parquet. No Docker, Java, GPU or running service is needed. Phase 2 adds a [Docker pilot for Kafka Connect, Spark and Delta Lake](docs/PILOT.md).
 
 ## Windows with an SSH Docker VM
@@ -97,6 +213,8 @@ Copy `configs/dev.toml` to `configs/local.toml` and pass `--config configs/local
 - On HTTP 401/403 or an HTML login response, renew the token and verify GES DISC access. On a corrupt cached file, move it aside and rerun fetch. Avoid concurrent writers to the same output.
 
 ## Project guide
+
+[Phase 5 local dashboard, database and services](docs/PHASE5.md) includes a standalone preview and Windows PostgreSQL option.
 
 [Architecture](docs/ARCHITECTURE.md) · [Compatibility](docs/COMPATIBILITY.md) · [NASA sources and methodology](docs/DATA_SOURCES.md) · [Schema](docs/DATA_DICTIONARY.md) · [Progress](docs/PROGRESS.md)
 

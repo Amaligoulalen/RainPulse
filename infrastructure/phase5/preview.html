@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RainPulse · Casablanca rainfall</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f7;color:#133344;font:15px 'Segoe UI',sans-serif}main,header>div{max-width:1220px;margin:auto;padding:24px}
+header{background:#092f42;color:white;border-bottom:4px solid #24b3af}header>div,.controls,.grid,.stats{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header b{font-size:25px;letter-spacing:-1px}header span{color:#96ddd6;letter-spacing:2px;font-size:11px;font-weight:700}
+h1{font-size:30px;margin:0}h2{font-size:17px;margin:0 0 8px}p,small,label{color:#516c79}p{margin:6px 0 18px}
+article{border-radius:12px;background:white;box-shadow:0 1px 4px #18364c16;padding:20px;flex:1;min-width:0}
+input,select,button{display:block;border:1px solid #c3d4da;background:white;border-radius:6px;padding:8px;color:inherit;margin-top:4px;font:inherit}
+button{background:#096b70;color:white;cursor:pointer}.controls{align-items:end;margin-bottom:20px}.grid,.stats{align-items:stretch;margin-bottom:16px}
+.stats b{display:block;font-size:28px;letter-spacing:-1px;margin:4px 0}.wide{flex:2}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:8px;border-bottom:1px solid #edf1f4}td:first-child,th:first-child{text-align:left}
+#map{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:16px 0}#map div{padding:12px 0;text-align:center;border-radius:5px;font-size:14px}
+svg{width:100%}text{fill:#627888;font:12px sans-serif}.note{border-left:4px solid #e29543;background:#fff7eb;padding:14px;margin-bottom:20px}
+@media(max-width:800px){article,.wide{flex:1 1 100%;overflow:auto}.stats article{flex:1 1 42%}main{padding:14px}}
+</style>
+<header><div><b>RainPulse</b><span>IMERG FINAL &nbsp; / &nbsp; V07B</span><span style="margin-left:auto">RETROSPECTIVE PILOT</span></div></header>
+<main>
+<h1>Casablanca rainfall</h1><p>1 January – 9 April 2024 UTC · Nine grid centres · All depths in millimetres</p>
+<div class="controls">
+<label>From<input type="date" id="from" min="2024-01-01" max="2024-04-09" value="2024-01-01"></label>
+<label>Through<input type="date" id="to" min="2024-01-01" max="2024-04-09" value="2024-04-09"></label>
+<label>Region<select id="region"><option>Casablanca-Settat</option></select></label>
+<label>Cell-day severity<select id="severity"><option value="">All rainfall</option><option value="dry">Dry · under 1 mm</option><option value="wet">Wet · 1 to under 20 mm</option><option value="heavy">Heavy · 20 mm or more</option></select></label>
+<button id="reset">Reset</button></div>
+<div class="stats" id="stats"></div>
+<div class="grid"><article class="wide"><h2>Observed and predicted rainfall</h2><p>Daily mean of matching cells · <b style="color:#087c83">● IMERG</b> &nbsp; <b style="color:#c96924">● Gradient-boosted trees</b></p><div id="plot"></div><small>Predictions cover validation and test dates only. Hover over bars for daily values.</small></article>
+<article><h2>Mean rainfall by grid cell</h2><small>North ↑ &nbsp; West ← &nbsp; 0.1° spacing</small><div id="map"></div><small>Hover for coordinates. Dashes mark cells without matching observations.</small></article></div>
+<div class="note">All five models missed the heavy rainfall on 30 March. The nine heavy test observations came from this one day. IMERG Final is published too late for live forecasts.</div>
+<div class="grid"><article><h2>Monthly coverage</h2><p>Full archive · mean of nine cell totals</p><div id="months"></div><p>Annual total unavailable because the year is incomplete.</p></article>
+<article class="wide"><h2>Model comparison</h2><p>Full test period · 27 March – 9 April · 126 cell-days</p><div id="scores"></div><small>Validation selected gradient-boosted trees. Lower RMSE and MAE are better.</small></article></div>
+<small>Daily product checked against 63 Phase 3 Gold totals. Seasonal departures compare with earlier observations in the same season. Dry spells count consecutive days below 1 mm since the archive began.</small>
+</main>
+<script>
+const [data,scores]=__SNAPSHOT__;
+const get=id=>document.getElementById(id),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,fmt=x=>x==null?'—':x.toFixed(2);
+function table(cols,rows){return '<table><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>'+rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>'}
+function draw(){
+const rows=data.filter(r=>r[0]>=get('from').value&&r[0]<=get('to').value&&r[1]===get('region').value&&(!get('severity').value||r[5]===get('severity').value));
+get('stats').innerHTML=[['Cell-days',rows.length],['Heavy cell-days',rows.filter(r=>r[5]==='heavy').length],['Longest dry spell',rows.length?Math.max(...rows.map(r=>r[6]))+' days':'—'],['Mean seasonal departure',fmt(avg(rows.map(r=>r[7]).filter(x=>x!=null)))]].map(([t,v])=>'<article><small>'+t+'</small><b>'+v+'</b></article>').join('');
+let map='';
+for(let lat of [33.75,33.65,33.55,33.45])for(let lon of [-7.75,-7.65,-7.55,-7.45]){
+let m=avg(rows.filter(r=>r[2]===lat&&r[3]===lon).map(r=>r[4]));
+map+='<div title="'+lat+'° N, '+(-lon)+'° W" style="background:'+(m==null?'#edf2f4':'hsl(184,70%,'+Math.max(24,94-m*12)+'%)')+';color:'+(m>3?'white':'inherit')+'">'+fmt(m)+'</div>'}
+get('map').innerHTML=map;
+let days=[...new Set(data.map(r=>r[0]))].filter(d=>d>=get('from').value&&d<=get('to').value),w=610/days.length;
+let svg='<svg viewBox="0 0 680 255">';
+for(let n=0;n<=30;n+=10)svg+='<path stroke="#dce6eb" d="M40 '+(215-6*n)+'h610"/><text x="12" y="'+(219-6*n)+'">'+n+'</text>';
+days.forEach((day,i)=>{let sub=rows.filter(r=>r[0]===day),m=avg(sub.map(r=>r[4])),p=avg(sub.map(r=>r[11]).filter(v=>v!=null)),x=40+i*w;
+if(i%Math.ceil(days.length/6)===0)svg+='<text x="'+x+'" y="238">'+day.slice(5)+'</text>';
+if(m!=null)svg+='<rect x="'+x+'" y="'+(215-6*m)+'" width="'+Math.max(1,w*.84)+'" height="'+Math.max(1,6*m)+'" fill="#087c83"><title>'+day+' · '+fmt(m)+' mm</title></rect>';
+if(p!=null)svg+='<circle cx="'+(x+w*.42)+'" cy="'+(215-6*p)+'" r="3" fill="#d8792c"><title>'+day+' · '+fmt(p)+' mm predicted</title></circle>'});
+get('plot').innerHTML=rows.length?svg+'</svg>':'No matching observations';
+}
+get('months').innerHTML=table(['Month','Days','Total'],['Jan','Feb','Mar','Apr'].map((m,i)=>{let a=data.filter(r=>Number(r[0].slice(5,7))===i+1);return [m,a.length/9,i===3?'Incomplete':fmt(avg(a.map(r=>r[4]))*a.length/9)]}));
+get('scores').innerHTML=table(['Model','RMSE','MAE','Bias','R²','Wet hits'],scores.filter(r=>r[1]==='test').map(r=>[r[0],...[r[3],r[4],r[6],r[5]].map(fmt),r[9]+'/38']));
+document.querySelectorAll('input,select').forEach(el=>el.onchange=draw);get('reset').onclick=()=>location.reload();draw();
+</script></html>

@@ -40,6 +40,17 @@ services:
       KAFKA_JVM_PERFORMANCE_OPTS: -XX:+UseSerialGC -XX:TieredStopAtLevel=1
     volumes: [lake:/lake]
     mem_limit: 224m
+  continuous:
+    profiles: [live]
+    image: rainpulse-pilot-spark
+    depends_on: [broker]
+    volumes: [lake:/lake]
+    command: [continuous]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import os,time; assert time.time()-os.stat('/tmp/heartbeat').st_mtime < 120"]
+      interval: 30s
+      start_period: 120s
+      retries: 3
   spark:
     profiles: [compute]
     build:
